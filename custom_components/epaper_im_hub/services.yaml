@@ -1,0 +1,27 @@
+push_message:
+  name: 推送留言到墨水屏
+  description: 将一条文本写入墨水屏消息桥的收件箱（版本号+1），设备下次轮询会显示它。
+  fields:
+    message:
+      name: 消息内容
+      description: 要显示的文字（最多 500 字符）。
+      required: true
+      example: "快递到了，门口鞋柜上"
+      selector:
+        text:
+    sender:
+      name: 发送者
+      description: 可选，发送者名称。
+      example: "Home Assistant"
+      selector:
+        text:
+    channel:
+      name: 通道
+      description: 可选，来源通道标识。
+      example: "automation"
+      selector:
+        text:
+
+clear_inbox:
+  name: 清空墨水屏收件箱
+  description: 清空最新消息文本（版本号保持不变），设备下次轮询会清空留言板。

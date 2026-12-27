@@ -1,0 +1,17 @@
+{
+  "domain": "epaper_im_hub",
+  "name": "墨水屏消息桥 (IM → ESP32)",
+  "codeowners": ["@local"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/ha-china/cn_im_hub",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/ha-china/cn_im_hub/issues",
+  "loggers": ["custom_components.epaper_im_hub"],
+  "requirements": [
+    "lark-oapi>=1.9.0",
+    "dingtalk-stream>=0.24.3"
+  ],
+  "version": "1.0.0"
+}

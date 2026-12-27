@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "墨水屏消息桥",
+        "description": "创建后将自动打开配置界面，添加要绑定的通信软件。"
+      }
+    },
+    "abort": {
+      "single_instance": "只支持创建一个消息桥实例。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "墨水屏消息桥 · 通道管理",
+        "description": "当前通道：{current}",
+        "data": { "action": "操作" }
+      },
+      "pick_platform": {
+        "title": "选择通信软件",
+        "data": { "platform": "通信软件" }
+      },
+      "credentials": {
+        "title": "填写接入凭据",
+        "description": "凭据保存在 Home Assistant 本地，仅用于接收消息。"
+      },
+      "remove": {
+        "title": "移除通信软件",
+        "data": { "channel": "通道" }
+      }
+    },
+    "error": {
+      "unsupported_platform": "暂不支持该平台"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "epaper_im_inbox": { "name": "最新消息" },
+      "channels": { "name": "通道状态" }
+    }
+  }
+}
