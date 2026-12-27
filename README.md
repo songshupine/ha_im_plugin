@@ -32,22 +32,32 @@
 ```
 <仓库根>/
   hacs.json
+  README.md
   custom_components/epaper_im_hub/
     manifest.json
     ...
 ```
 
-`hacs.json` 必须在**仓库根目录**（不是 `custom_components/epaper_im_hub/` 内），这样 HACS 才能识别。
+`hacs.json` 必须在**仓库根目录**（不是 `custom_components/epaper_im_hub/` 内）。
 
-#### 方式一：HACS 添加 GitHub 仓库（推荐）
+#### 方式一：Marketplace 从链接添加（HA 2026.11+，推荐）
 
-1. 若未装 HACS：HA → 设置 → 设备与服务 → 添加集成 → 搜索 `HACS` → 按官方流程安装并重启。
-2. HACS → 右上角「⋮」→ **自定义仓库** → 添加。
-3. 仓库栏填 `https://github.com/songshupine/ha_im_plugin`（只到仓库根，不要带 `/tree/main/...` 或 `.git`），类别选 **集成（Integration）** → 添加。
-4. 回到 HACS → 集成 → 找到「墨水屏消息桥 (IM → ESP32)」→ 下载/安装 → **重启 HA**。
+HA 2026.11 起 HACS 已内置为 **Marketplace**，不再单独安装 HACS，入口在「设置 → Marketplace」。
+
+1. 首次打开先勾选同意社区内容风险提示。
+2. 右上角选 **「从链接添加」(Add from link)** → 填 `https://github.com/songshupine/ha_im_plugin`（或 `songshupine/ha_im_plugin`）→ 点 **添加**。
+3. 若提示连接 GitHub，按显示的设备码到 `github.com/login/device` 授权；**授权成功后不会自动续做上一步添加**，需要回到「从链接添加」**再点一次「添加」**（若类型未自动识别，手动选「集成 / Integration」后再确认）。
+4. 仓库出现在「已添加的链接」列表中后，点开仓库 → **安装** → 按提示重启 HA。
 5. HA → 设置 → 设备与服务 → 添加集成 → 搜索「墨水屏消息桥」或 `epaper_im_hub`，配置各 IM 通道。
 
-> 排错：若 HACS 提示 `No integration found in the repository`，检查仓库根下的 `custom_components/epaper_im_hub/manifest.json` 是否存在、以及是否误把插件文件平铺在仓库根。若要用新版根目录 `hacs.json`，需先把它同步推送到 GitHub。
+> 排错：若添加报 `repository_skipped`，说明之前校验失败被临时跳过，**重启 HA** 后重试；若网络无法访问 GitHub，可在「设置 → Marketplace → ⋮ → 下载来源」切换到中国社区镜像。若报其他原因，对话框与 HA 日志会给出具体校验错误。
+
+#### 方式一（旧版）：HACS 自定义仓库（HA 2026.10 及更早）
+
+1. HACS → 右上角「⋮」→ **自定义仓库** → 添加。
+2. 仓库栏填 `https://github.com/songshupine/ha_im_plugin`，类别选 **集成（Integration）** → 添加。
+3. HACS → 集成 → 找到「墨水屏消息桥 (IM → ESP32)」→ 下载/安装 → **重启 HA**。
+4. HA → 设置 → 设备与服务 → 添加集成 → 搜索「墨水屏消息桥」或 `epaper_im_hub`。
 
 #### 方式二：手动复制
 
