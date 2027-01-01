@@ -65,7 +65,7 @@ HA 2026.11 起 HACS 已内置为 **Marketplace**，不再单独安装 HACS，入
 
 依赖：
 
-- **默认零外部依赖**：个人微信、企业微信、QQ、小艺只用 HA 自带的 `aiohttp`，装完即用。
+- **默认零外部依赖**：企业微信、QQ、小艺只用 HA 自带的 `aiohttp`，装完即用。个人微信的扫码绑定需要 `segno>=1.6.6`（纯 Python 单文件二维码库，已声明在 `manifest.json`，HA 加载时自动安装）；即便安装失败，也会自动回退到手动填 token 模式，不会 500。
 - **飞书 / 钉钉为可选**：需要 `lark-oapi` / `dingtalk-stream`，但已从 `manifest.json` 的 `requirements` 中移除，避免 HA 在打开配置向导前强制 pip 安装（云主机访问 PyPI 失败会导致「无法加载配置向导: 500」）。要启用这两个通道，需先手动把包装进 HA 的 Python 环境（如 Container：`docker exec homeassistant pip install lark-oapi dingtalk-stream`），重启 HA 后再在集成选项中添加对应通道；缺包时启用会报错并记入日志，不影响其他平台。
 
 ### 配置
@@ -74,7 +74,7 @@ HA 2026.11 起 HACS 已内置为 **Marketplace**，不再单独安装 HACS，入
 
 | 平台 | 需要填写的凭据 | 获取方式 |
 | --- | --- | --- |
-| 个人微信 | `wechat_token`、`wechat_base_url`（默认即可）、`wechat_account_id`（可选标识） | 与固件原 `wechat_bot.c` 使用的 ilink bot token 相同 |
+| 个人微信 | **推荐扫码绑定**：添加通道选「个人微信 (ilink)」→ 弹出二维码 → 微信扫码并在手机上确认 → 点击「提交」即自动完成绑定（token/机器人 ID 自动保存）。二维码过期点击「提交」会自动换新码。也可手动填 `wechat_token`、`wechat_base_url`（默认即可）、`wechat_account_id` | 扫码走 ilink `get_bot_qrcode` 流程；token 与固件原 `wechat_bot.c` 使用的 ilink bot token 相同 |
 | 飞书 | `app_id`、`app_secret` | 飞书开放平台创建企业自建应用，开通机器人能力、订阅 `im.message.receive_v1` 事件、用长连接接收 |
 | 企业微信 | `bot_id`、`secret` | 企业微信「智能机器人」创建后获得，走 aibot WebSocket |
 | QQ | `qq_app_id`、`qq_client_secret` | QQ 开放平台机器人，WebSocket 网关方式 |
