@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -11,6 +12,13 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
 
 from . import const as C
+from .providers.wechat_login import (
+    HAS_SEGNO,
+    async_start_weixin_login,
+    async_wait_weixin_login,
+)
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _channel_schema(platform: str) -> vol.Schema:
@@ -78,6 +86,8 @@ class EpaperImHubOptionsFlow(OptionsFlow):
             config_entry.options.get(C.CONF_CHANNELS, [])
         )
         self._platform: str = ""
+        self._wechat_login = None
+        self._qr_error: str = ""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         menu = {
@@ -112,6 +122,8 @@ class EpaperImHubOptionsFlow(OptionsFlow):
     ) -> FlowResult:
         if user_input is not None:
             self._platform = user_input[C.CONF_PLATFORM]
+            if self._platform == C.PROVIDER_WECHAT:
+                return await self.async_step_wechat_qr()
             return await self.async_step_credentials()
         return self.async_show_form(
             step_id="pick_platform",
@@ -125,6 +137,112 @@ class EpaperImHubOptionsFlow(OptionsFlow):
                     )
                 )
             }),
+        )
+
+    def _wechat_local_token_list(self) -> list[str]:
+        """Return tokens of already-configured wechat channels (max 10).
+
+        Lets the ilink server recognize an already-bound bot during scan and
+        short-circuit with ``binded_redirect`` instead of issuing new ones.
+        """
+        tokens: list[str] = []
+        for ch in self._channels:
+            if ch.get(C.CONF_PLATFORM) != C.PROVIDER_WECHAT:
+                continue
+            token = str(ch.get(C.CONF_WECHAT_TOKEN, "")).strip()
+            if token:
+                tokens.append(token)
+        return tokens[-10:]
+
+    async def _async_prepare_wechat_qr(self) -> None:
+        self._wechat_login = await async_start_weixin_login(
+            self.hass,
+            base_url=C.WECHAT_DEFAULT_BASE_URL,
+            local_token_list=self._wechat_local_token_list(),
+        )
+
+    def _wechat_qr_placeholders(self) -> dict[str, str]:
+        data_url = getattr(self._wechat_login, "qrcode_data_url", "")
+        qr_md = f"![Weixin QR]({data_url})" if data_url else ""
+        return {"qr_markdown": qr_md}
+
+    async def async_step_wechat_qr(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """QR-code binding for the personal-WeChat channel.
+
+        First call shows the QR image; pressing 提交 triggers a wait for the
+        scan result. On success the channel is created automatically — no
+        manual token entry needed. Falls back to the manual form when QR
+        generation is unavailable (segno missing / network error).
+        """
+        if user_input is None:
+            try:
+                await self._async_prepare_wechat_qr()
+            except Exception as err:
+                _LOGGER.warning("WeChat QR fetch failed: %s", err)
+                self._qr_error = "qr_start_failed" if HAS_SEGNO else "qr_no_segno"
+                return await self.async_step_credentials_manual()
+            return self.async_show_form(
+                step_id="wechat_qr",
+                data_schema=vol.Schema({}),
+                description_placeholders=self._wechat_qr_placeholders(),
+            )
+
+        # User pressed submit -> wait for scan confirmation.
+        try:
+            result = await async_wait_weixin_login(
+                self.hass,
+                login=self._wechat_login,
+                base_url=C.WECHAT_DEFAULT_BASE_URL,
+                timeout_ms=30_000,
+            )
+        except Exception as err:
+            _LOGGER.warning("WeChat QR wait failed: %s", err)
+            # Expired / not scanned in time: refresh to a new QR and re-show.
+            try:
+                await self._async_prepare_wechat_qr()
+            except Exception as refresh_err:
+                _LOGGER.warning("WeChat QR refresh failed: %s", refresh_err)
+            return self.async_show_form(
+                step_id="wechat_qr",
+                data_schema=vol.Schema({}),
+                errors={"base": "qr_not_confirmed"},
+                description_placeholders=self._wechat_qr_placeholders(),
+            )
+
+        if result.already_connected:
+            return self.async_abort(reason="wechat_already_connected")
+
+        channel: dict[str, Any] = {
+            C.CONF_PLATFORM: C.PROVIDER_WECHAT,
+            C.CONF_ENABLED: True,
+            C.CONF_LABEL: C.PROVIDER_NAMES.get(C.PROVIDER_WECHAT, "wechat"),
+            C.CONF_WECHAT_TOKEN: result.token,
+            C.CONF_WECHAT_ACCOUNT_ID: result.account_id,
+            C.CONF_WECHAT_BASE_URL: result.base_url or C.WECHAT_DEFAULT_BASE_URL,
+        }
+        self._channels.append(channel)
+        return await self.async_step_init()
+
+    async def async_step_credentials_manual(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Manual token entry, used as the QR fallback path."""
+        if user_input is not None:
+            channel = dict(user_input)
+            channel[C.CONF_PLATFORM] = C.PROVIDER_WECHAT
+            channel[C.CONF_ENABLED] = True
+            channel[C.CONF_LABEL] = C.PROVIDER_NAMES.get(
+                C.PROVIDER_WECHAT, "wechat"
+            )
+            self._channels.append(channel)
+            return await self.async_step_init()
+        qr_error = getattr(self, "_qr_error", "")
+        return self.async_show_form(
+            step_id="credentials_manual",
+            data_schema=_channel_schema(C.PROVIDER_WECHAT),
+            errors={"base": qr_error} if qr_error else None,
         )
 
     async def async_step_credentials(

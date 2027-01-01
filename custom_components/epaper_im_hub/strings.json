@@ -21,9 +21,23 @@
         "title": "选择通信软件",
         "data": { "platform": "通信软件" }
       },
+      "wechat_qr": {
+        "title": "个人微信 · 扫码绑定",
+        "description": "请用微信扫描下方二维码，并在手机上确认登录。扫码后回到此页面点击「提交」等待绑定完成。\n\n{qr_markdown}\n\n二维码约 5 分钟有效；过期或未确认时点击「提交」会自动换新码。",
+        "data": {}
+      },
       "credentials": {
         "title": "填写接入凭据",
         "description": "凭据保存在 Home Assistant 本地，仅用于接收消息。"
+      },
+      "credentials_manual": {
+        "title": "个人微信 · 手动填写令牌",
+        "description": "二维码方式不可用，已回退到手动模式。可先用其他工具登录获取 bot_token 后粘贴到下方；修复二维码功能需在 HA 容器内执行 `pip install segno` 并重启 HA。",
+        "data": {
+          "wechat_token": "机器人令牌 (bot_token)",
+          "wechat_base_url": "服务地址",
+          "wechat_account_id": "机器人 ID（可留空）"
+        }
       },
       "remove": {
         "title": "移除通信软件",
@@ -31,7 +45,13 @@
       }
     },
     "error": {
-      "unsupported_platform": "暂不支持该平台"
+      "unsupported_platform": "暂不支持该平台",
+      "qr_not_confirmed": "未检测到扫码确认：二维码可能已过期，已为你换新码，请重新扫码。",
+      "qr_start_failed": "获取二维码失败（网络或服务异常），已回退到手动填写模式。",
+      "qr_no_segno": "缺少二维码组件 segno，已回退到手动填写模式。"
+    },
+    "abort": {
+      "wechat_already_connected": "该微信机器人已绑定到其他实例，无需重复扫码。"
     }
   },
   "entity": {
