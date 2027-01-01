@@ -69,19 +69,36 @@ class WeChatClient(InboundClientBase):
         url = f"{self._base.rstrip('/')}/ilink/bot/getupdates"
         timeout = 50
         logged_connected = False
+        consecutive_timeouts = 0
         while True:
             payload = {
                 "get_updates_buf": self._buf,
                 "base_info": {"channel_version": "epaper-im-hub"},
             }
             body = json.dumps(payload, ensure_ascii=False)
-            async with session.post(
-                url, data=body.encode("utf-8"), headers=_headers(body, self._token),
-                timeout=timeout,
-            ) as resp:
-                raw = await resp.text()
-                if resp.status >= 400:
-                    raise RuntimeError(f"getupdates {resp.status}: {raw[:200]}")
+            try:
+                async with session.post(
+                    url, data=body.encode("utf-8"), headers=_headers(body, self._token),
+                    timeout=timeout,
+                ) as resp:
+                    raw = await resp.text()
+                    if resp.status >= 400:
+                        raise RuntimeError(f"getupdates {resp.status}: {raw[:200]}")
+            except (asyncio.TimeoutError, TimeoutError):
+                # Long-poll window elapsed with no data — a normal condition
+                # for getupdates, NOT an error: retry promptly and never let
+                # it trigger the runner's exponential backoff.
+                consecutive_timeouts += 1
+                if consecutive_timeouts >= 3:
+                    _LOGGER.warning(
+                        "wechat getupdates timed out %d times in a row "
+                        "(base=%s, local timeout=%.0fs) — server may be "
+                        "unreachable or slow; keep polling",
+                        consecutive_timeouts, self._base, timeout,
+                    )
+                    consecutive_timeouts = 0
+                await asyncio.sleep(2)
+                continue
             data = json.loads(raw) if raw else {}
             if not isinstance(data, dict):
                 raise ValueError("invalid getupdates response")
@@ -120,7 +137,7 @@ class WeChatClient(InboundClientBase):
             timeout = int(data.get("longpolling_timeout_ms", 0) or 0)
             if timeout <= 0:
                 timeout = 50
-            timeout = min(timeout / 1000 + 5, 60)
+            timeout = min(timeout / 1000 + 10, 65)
 
             msgs = [m for m in (data.get("msgs") or []) if isinstance(m, dict)]
             for msg in msgs:

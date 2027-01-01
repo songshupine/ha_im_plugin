@@ -72,8 +72,8 @@ class InboundClientBase:
                 self._status = "error"
                 delay = min(5 * (2 ** min(attempt - 1, 6)), 300)
                 _LOGGER.warning(
-                    "%s listener error (attempt %d, retry in %ds): %s",
-                    self.platform, attempt, delay, err,
+                    "%s listener error (attempt %d, retry in %ds): %s: %s",
+                    self.platform, attempt, delay, type(err).__name__, err,
                 )
                 await asyncio.sleep(delay)
             else:
