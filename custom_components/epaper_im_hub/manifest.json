@@ -1,13 +1,19 @@
 {
   "domain": "epaper_im_hub",
   "name": "墨水屏消息桥 (IM → ESP32)",
-  "codeowners": ["@songshupine"],
+  "codeowners": [
+    "@songshupine"
+  ],
   "config_flow": true,
-  "dependencies": ["http"],
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/songshupine/ha_im_plugin",
   "integration_type": "hub",
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/songshupine/ha_im_plugin/issues",
-  "loggers": ["custom_components.epaper_im_hub"],
-  "version": "1.0.1"
+  "loggers": [
+    "custom_components.epaper_im_hub"
+  ],
+  "version": "1.0.2"
 }

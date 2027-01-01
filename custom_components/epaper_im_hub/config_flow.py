@@ -63,7 +63,6 @@ class EpaperImHubConfigFlow(ConfigFlow, domain=C.DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema({}),
-            description="创建后将自动打开配置界面，添加要绑定的通信软件。",
         )
 
     @staticmethod
@@ -103,7 +102,9 @@ class EpaperImHubOptionsFlow(OptionsFlow):
             for ch in self._channels
         ) or "（暂无）"
         return self.async_show_form(
-            step_id="init", data_schema=schema, description=f"当前通道：\n{current}"
+            step_id="init",
+            data_schema=schema,
+            description_placeholders={"current": current},
         )
 
     async def async_step_pick_platform(
