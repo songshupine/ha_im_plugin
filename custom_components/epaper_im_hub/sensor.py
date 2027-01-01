@@ -16,7 +16,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import ATTR_CHANNEL, ATTR_SENDER, ATTR_TEXT, ATTR_TIME, DOMAIN, INBOX_OBJECT_ID
+from .const import ATTR_CHANNEL, ATTR_SENDER, ATTR_TEXT, ATTR_TIME, DOMAIN
 from .inbox import InboxStore
 from .models import HubRuntime
 
@@ -37,13 +37,19 @@ async def async_setup_entry(
 
 
 class InboxSensor(SensorEntity):
-    """Latest inbound message; state = version integer."""
+    """Latest inbound message; state = version integer.
+
+    NOTE: the name must be ASCII. HA derives the entity_id from the entity
+    name and strips CJK characters during slugification — a Chinese name
+    would produce a random-suffix entity_id. Keeping "epaper_im_inbox" gives
+    the deterministic id sensor.epaper_im_inbox that the e-paper firmware
+    and docs reference.
+    """
 
     _attr_has_entity_name = True
-    _attr_name = "最新消息"
+    _attr_name = "epaper_im_inbox"
     _attr_icon = "mdi:message-text"
     _attr_should_poll = False
-    _attr_suggested_object_id = INBOX_OBJECT_ID
 
     def __init__(self, inbox: InboxStore, entry: ConfigEntry) -> None:
         self._inbox = inbox
@@ -87,10 +93,13 @@ class InboxSensor(SensorEntity):
 
 
 class ChannelStatusSensor(SensorEntity):
-    """Diagnostic sensor summarising provider connection states."""
+    """Diagnostic sensor summarising provider connection states.
+
+    ASCII name for a deterministic entity_id (see InboxSensor note).
+    """
 
     _attr_has_entity_name = True
-    _attr_name = "通道状态"
+    _attr_name = "epaper_im_channels"
     _attr_icon = "mdi:lan-connect"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_should_poll = False
