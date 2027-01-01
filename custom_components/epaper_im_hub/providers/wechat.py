@@ -134,10 +134,10 @@ class WeChatClient(InboundClientBase):
             new_buf = str(data.get("get_updates_buf") or "")
             if new_buf:
                 self._buf = new_buf
-            timeout = int(data.get("longpolling_timeout_ms", 0) or 0)
-            if timeout <= 0:
-                timeout = 50
-            timeout = min(timeout / 1000 + 10, 65)
+            # Server window is in milliseconds; fall back to 50 s directly
+            # when the field is absent (do NOT re-divide the fallback).
+            lp_ms = int(data.get("longpolling_timeout_ms", 0) or 0)
+            timeout = min(lp_ms / 1000 + 10, 65) if lp_ms > 0 else 50
 
             msgs = [m for m in (data.get("msgs") or []) if isinstance(m, dict)]
             for msg in msgs:
