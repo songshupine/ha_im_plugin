@@ -63,12 +63,10 @@ HA 2026.11 起 HACS 已内置为 **Marketplace**，不再单独安装 HACS，入
 
 把 `D:\code\ha_im_plugin\custom_components\epaper_im_hub\` 整个目录复制到 HA 配置目录下的 `custom_components/epaper_im_hub/`，重启 HA。
 
-依赖（HA 会自动安装，`manifest.json` 已声明）：
+依赖：
 
-- `lark-oapi>=1.9.0`（飞书）
-- `dingtalk-stream>=0.24.3`（钉钉）
-
-企业微信、QQ、个人微信、小艺只用 HA 自带的 `aiohttp`，无额外依赖。
+- **默认零外部依赖**：个人微信、企业微信、QQ、小艺只用 HA 自带的 `aiohttp`，装完即用。
+- **飞书 / 钉钉为可选**：需要 `lark-oapi` / `dingtalk-stream`，但已从 `manifest.json` 的 `requirements` 中移除，避免 HA 在打开配置向导前强制 pip 安装（云主机访问 PyPI 失败会导致「无法加载配置向导: 500」）。要启用这两个通道，需先手动把包装进 HA 的 Python 环境（如 Container：`docker exec homeassistant pip install lark-oapi dingtalk-stream`），重启 HA 后再在集成选项中添加对应通道；缺包时启用会报错并记入日志，不影响其他平台。
 
 ### 配置
 
