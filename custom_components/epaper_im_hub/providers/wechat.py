@@ -68,6 +68,7 @@ class WeChatClient(InboundClientBase):
         session = async_get_clientsession(self.hass)
         url = f"{self._base.rstrip('/')}/ilink/bot/getupdates"
         timeout = 50
+        logged_connected = False
         while True:
             payload = {
                 "get_updates_buf": self._buf,
@@ -85,11 +86,33 @@ class WeChatClient(InboundClientBase):
             if not isinstance(data, dict):
                 raise ValueError("invalid getupdates response")
 
-            ret = int(data.get("ret", 0) or 0)
-            if ret != 0:
-                # -14 = session expired; back off to avoid hammering
+            # errcode and ret both carry API errors (mirrors reference impl).
+            errcode = data.get("errcode")
+            ret = data.get("ret", 0)
+            code = next(
+                (v for v in (errcode, ret) if isinstance(v, int) and v != 0), 0
+            )
+            if code != 0:
+                _LOGGER.warning(
+                    "wechat getupdates error code=%s errmsg=%s (account=%s)",
+                    code, data.get("errmsg") or data.get("error_msg") or "",
+                    self._account or "?",
+                )
+                if code == -14:
+                    _LOGGER.error(
+                        "wechat session expired (errcode=-14): the bot token was "
+                        "revoked or logged in elsewhere — re-scan the QR code to "
+                        "rebind this channel"
+                    )
                 await asyncio.sleep(10)
                 continue
+
+            if not logged_connected:
+                _LOGGER.info(
+                    "wechat long-poll connected (account=%s base=%s)",
+                    self._account or "?", self._base,
+                )
+                logged_connected = True
 
             new_buf = str(data.get("get_updates_buf") or "")
             if new_buf:
@@ -99,10 +122,12 @@ class WeChatClient(InboundClientBase):
                 timeout = 50
             timeout = min(timeout / 1000 + 5, 60)
 
-            for msg in data.get("msgs") or []:
-                if not isinstance(msg, dict):
-                    continue
+            msgs = [m for m in (data.get("msgs") or []) if isinstance(m, dict)]
+            for msg in msgs:
                 sender = str(msg.get("from_user_id") or "")
                 text = _extract_text(msg)
+                _LOGGER.info(
+                    "wechat inbound: from=%s text_len=%d", sender, len(text)
+                )
                 if text:
                     await self.async_emit(on_message, text, sender or self._account)
