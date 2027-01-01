@@ -37,7 +37,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             continue
         platform = channel.get(C.CONF_PLATFORM, "")
         try:
-            client = await async_start_provider(hass, platform, channel, inbox.async_push)
+            # Providers emit positionally as (text, sender, channel);
+            # async_push only accepts keywords — adapt between the two.
+            async def _on_message(text: str, sender: str, chan: str) -> None:
+                await inbox.async_push(text=text, sender=sender, channel=chan)
+
+            client = await async_start_provider(hass, platform, channel, _on_message)
             runtime.clients[platform] = client
             _LOGGER.info("Started IM channel: %s", C.PROVIDER_NAMES.get(platform, platform))
         except Exception as err:  # noqa: BLE001
